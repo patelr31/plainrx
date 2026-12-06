@@ -1,0 +1,37 @@
+== discharge 13.1 -> 5.4
+Going-home instructions: You were in the hospital for a sudden flare-up of heart failure and treated with water pills through a vein. This helped a lot with shortness of breath and swelling in both feet. Before going home, you walked on your own. Continue furosemide 40 mg by mouth twice a day and weigh yourself every day. Tell your doctor right away if your weight goes up by more than 3 pounds in 24 hours or if you have lasting shortness of breath, fainting, or chest pain. Keep sodium (salt) under 2 grams per day and drink no more than 1.5 liters daily. See your main doctor in 7 days.
+
+== rx 12.0 -> 6.0
+Take 1 tablet by mouth once a day with food. May cause dizziness; be careful when using machines. Do not eat or drink alcohol while taking this medicine, as taking them together can cause side effects. Do not use if you have liver problems. If you have allergic reactions, including itching, redness, or shortness of breath, stop taking it and call your doctor right away. Take ibuprofen 400 mg every 6 hours only when needed for pain. Do not take more than 1,200 mg in 24 hours.
+
+== lab 12.6 -> 5.5
+Your blood count (CBC) was normal. Your A1C (3-month blood sugar average) was 7.8%. This shows your blood sugar is not well controlled and is higher than your last result. Your LDL ("bad" cholesterol) was 162 mg/dL. High cholesterol raises your risk of heart attack and stroke. Creatinine (a kidney waste product) in your blood was a little high. eGFR (kidney filter score) was low, which points to long-term kidney disease stage 2. Your doctor suggests starting a cholesterol medicine (statin) and another check-up in 3 months.
+
+== consent 16.0 -> 7.6
+Taking part in this study is your choice. You may stop at any time without penalty or loss of benefits you would normally get. The procedure includes taking a tissue sample (biopsy) while the area is numbed. Possible problems include heavy bleeding, infection, and a pocket of blood under the skin where the cut is. If you have lasting pain or a fever after the procedure, you must call the study doctor right away. Instead of taking part, you can choose usual treatments, which your doctor or nurse will discuss with you.
+
+ 1. You were in the hospital for a sudden flare-up of heart failure and treated with water pills through a vein. This helped a lot with shortness of breath and swelling in both feet.
+ 2. Before going home, you walked on your own.
+ 3. Continue furosemide 40 mg by mouth twice a day and weigh yourself every day. Tell your doctor right away if your weight goes up by more than 3 pounds in 24 hours.
+ 4. Keep sodium (salt) under 2 grams per day and drink no more than 1.5 liters daily.
+ 5. See your main doctor in 7 days.
+ 6. Do not use if you have liver problems.
+ 7. If you have allergic reactions, stop taking it and call your doctor right away.
+ 8. May cause dizziness; be careful when using machines.
+ 9. Your A1C (3-month blood sugar average) was 7.8%. This shows your blood sugar is not well controlled and is higher than your last result.
+10. Creatinine (a kidney waste product) in your blood was a little high. eGFR (kidney filter score) was low, which points to long-term kidney disease stage 2.
+11. Your doctor suggests starting a cholesterol medicine (statin) and another check-up in 3 months.
+12. Taking part in this study is your choice. You may stop at any time without penalty or loss of benefits you would normally get.
+13. The procedure includes taking a tissue sample (biopsy) while the area is numbed. Possible problems include heavy bleeding, infection, and a pocket of blood under the skin where the cut is.
+14. If you have lasting pain or a fever after the procedure, you must call the study doctor right away.
+15. Instead of taking part, you can choose usual treatments, which your doctor or nurse will discuss with you.
+16. Your COVID test was negative (not found). Your strep test was positive (found).
+17. Your BMI (weight-for-height score) is 31, which is in the high weight range.
+18. Keep the bandage clean and dry and prop your arm or leg up higher than your heart.
+19. Take acetaminophen 650 mg every 6 hours only when needed for pain. Do not take more than 3 grams in 24 hours.
+20. Nothing to eat or drink after midnight before the procedure.
+21. Chest X-ray showed no sudden heart or lung problem.
+22. The spot was not cancer and you do not need more treatment now.
+23. Your breast X-ray (mammogram) showed a small lump in the left breast. A tissue sample (biopsy) is suggested.
+24. Avoid hard exercise and do not lift objects heavier than 10 pounds for 2 weeks.
+25. Tell your doctor about any signs of infection, including redness, warmth, pus, or fever greater than 101 degrees.

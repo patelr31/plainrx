@@ -1,0 +1,703 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PlainRx: medical jargon to plain English</title>
+<meta name="description" content="Paste discharge notes, lab results or medicine labels. PlainRx rewrites them in plain words and shows the reading grade drop, right in your browser.">
+<meta name="theme-color" content="#0e7490">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#f3fafb; --surface:#fff; --surface-2:#f7fbfc; --ink:#0f2f3a; --ink-2:#3d5a64; --line:#d5e7ec; --line-2:#e6f1f4;
+  --primary:#0e7490; --primary-ink:#fff; --primary-soft:#e0f2f6; --accent:#047857; --accent-soft:#dcf3ea;
+  --warn:#a15c07; --warn-soft:#fdf1d8; --bad:#b42318; --bad-soft:#fde8e6; --ring:#0891b2;
+  --r-sm:8px; --r:14px; --r-lg:20px;
+  --shadow:0 1px 2px rgba(15,47,58,.05),0 4px 16px rgba(15,47,58,.06);
+  --ease:cubic-bezier(.2,.8,.2,1);
+}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.6 Figtree,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+a{color:var(--primary)}
+.skip{position:absolute;left:-999px;top:8px;background:var(--ink);color:#fff;padding:8px 12px;border-radius:8px;z-index:10}
+.skip:focus{left:8px}
+.wrap{max-width:1120px;margin:0 auto;padding:0 20px}
+:focus-visible{outline:3px solid var(--ring);outline-offset:2px;border-radius:6px}
+
+/* header */
+header{padding:36px 0 8px}
+.brand{display:flex;align-items:center;gap:10px;font-weight:800;font-size:20px;letter-spacing:-.01em}
+.brand svg{flex:none}
+h1{font-size:clamp(30px,4.6vw,48px);line-height:1.08;letter-spacing:-.025em;margin:18px 0 12px;max-width:820px}
+h1 em{font-style:normal;color:var(--primary)}
+.lede{color:var(--ink-2);max-width:680px;margin:0;font-size:18px}
+.facts{display:flex;flex-wrap:wrap;gap:8px;margin-top:16px}
+.fact{display:inline-flex;align-items:center;gap:6px;background:var(--surface);border:1px solid var(--line);border-radius:99px;padding:6px 12px;font-size:14px;color:var(--ink-2)}
+.fact b{color:var(--ink);white-space:nowrap}
+@media (max-width:600px){.facts{flex-direction:column;align-items:flex-start}.fact{border-radius:12px}}
+
+/* tool */
+.samples{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:26px 0 12px}
+.samples span{font-size:14px;color:var(--ink-2);font-weight:600;margin-right:2px}
+.chip{font:inherit;font-size:15px;min-height:44px;padding:8px 14px;border-radius:99px;border:1px solid var(--line);background:var(--surface);color:var(--ink);cursor:pointer;transition:border-color .15s,background .15s,transform .1s}
+.chip:hover{border-color:var(--primary);background:var(--primary-soft)}
+.chip:active{transform:scale(.97)}
+.chip[aria-pressed="true"]{border-color:var(--primary);background:var(--primary-soft);font-weight:600}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+@media (max-width:860px){.grid{grid-template-columns:1fr}}
+.panel{background:var(--surface);border:1px solid var(--line);border-radius:var(--r-lg);box-shadow:var(--shadow);display:flex;flex-direction:column;min-width:0;overflow:hidden}
+.panel-h{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:14px 16px;border-bottom:1px solid var(--line-2);min-height:58px}
+.panel-h h2,.panel-h label{margin:0;font-size:14px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:var(--ink-2)}
+.panel-b{padding:16px;flex:1;display:flex;flex-direction:column}
+textarea{flex:1;width:100%;min-height:300px;resize:vertical;border:0;padding:0;font:inherit;font-size:17px;line-height:1.65;background:transparent;color:var(--ink)}
+textarea:focus{outline:none}
+.panel:focus-within{border-color:var(--ring)}
+#out{flex:1;min-height:300px;white-space:pre-wrap;overflow-wrap:anywhere;font-size:17px;line-height:1.75;transition:font-size .2s var(--ease)}
+#out.big{font-size:21px}
+.empty{color:var(--ink-2);display:flex;flex-direction:column;align-items:flex-start;gap:10px}
+.empty p{margin:0}
+.panel-f{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:12px 16px;border-top:1px solid var(--line-2);background:var(--surface-2)}
+.hint{font-size:14px;color:var(--ink-2);margin-left:auto}
+.btn{font:inherit;font-size:15px;font-weight:600;display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:8px 14px;border-radius:12px;border:1px solid var(--line);background:var(--surface);color:var(--ink);cursor:pointer;transition:background .15s,border-color .15s,transform .1s,box-shadow .15s}
+.btn:hover{border-color:var(--primary);background:var(--primary-soft)}
+.btn:active{transform:scale(.97)}
+.btn[disabled]{opacity:.45;cursor:not-allowed;transform:none;background:var(--surface);border-color:var(--line)}
+.btn svg{flex:none}
+.btn.primary{background:var(--primary);border-color:var(--primary);color:var(--primary-ink);padding:8px 20px;font-size:16px;box-shadow:0 2px 8px rgba(14,116,144,.25)}
+.btn.primary:hover{background:#0b5f76}
+.btn.ghost{border-color:transparent;background:transparent}
+.btn.ghost:hover{background:var(--primary-soft)}
+.btn[aria-pressed="true"]{background:var(--primary-soft);border-color:var(--primary)}
+.gpill{display:inline-flex;align-items:center;gap:6px;font-size:13px;font-weight:700;padding:4px 10px;border-radius:99px;white-space:nowrap}
+.gpill.ok{background:var(--accent-soft);color:var(--accent)} .gpill.warn{background:var(--warn-soft);color:var(--warn)} .gpill.bad{background:var(--bad-soft);color:var(--bad)}
+.gpill .dot{width:8px;height:8px;border-radius:50%;background:currentColor}
+
+/* swapped words */
+.sw{position:relative;background:linear-gradient(transparent 58%,var(--accent-soft) 58%);color:inherit;border-radius:2px;padding:0 1px;box-shadow:inset 0 -2px 0 rgba(4,120,87,.4);cursor:pointer;-webkit-box-decoration-break:clone;box-decoration-break:clone}
+.sw:hover,.sw:focus-visible,.sw.open{background:var(--accent-soft)}
+.sw .was{position:absolute;left:50%;bottom:calc(100% + 8px);transform:translateX(-50%) translateY(4px);background:var(--ink);color:#fff;font-size:13px;line-height:1.3;font-weight:500;padding:6px 10px;border-radius:8px;white-space:nowrap;opacity:0;pointer-events:none;transition:opacity .15s,transform .15s var(--ease);z-index:5}
+.sw .was::after{content:"";position:absolute;top:100%;left:50%;margin-left:-5px;border:5px solid transparent;border-top-color:var(--ink)}
+.sw:hover .was,.sw:focus-visible .was,.sw.open .was{opacity:1;transform:translateX(-50%) translateY(0)}
+.showorig .sw{background:linear-gradient(transparent 58%,var(--bad-soft) 58%);box-shadow:inset 0 -2px 0 rgba(180,35,24,.35)}
+.reveal .sw{animation:pop .45s var(--ease) both;animation-delay:calc(var(--i,0) * 35ms)}
+@keyframes pop{from{background:transparent;box-shadow:none}to{}}
+
+/* result band */
+.result{margin-top:18px;background:var(--surface);border:1px solid var(--line);border-radius:var(--r-lg);box-shadow:var(--shadow);padding:22px;display:none}
+.result.on{display:block;animation:rise .35s var(--ease)}
+@keyframes rise{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+.headline{display:flex;flex-wrap:wrap;align-items:baseline;gap:6px 14px;margin:0 0 4px;font-size:clamp(22px,3vw,30px);font-weight:800;letter-spacing:-.02em;line-height:1.2}
+.headline .from{color:var(--bad)} .headline .to{color:var(--accent)}
+.headline .arrow{color:var(--ink-2);font-weight:600}
+.sub{color:var(--ink-2);margin:0 0 18px}
+.ruler{position:relative;height:84px;margin:6px 6px 10px}
+.track{position:absolute;left:0;right:0;top:34px;height:12px;border-radius:99px;background:linear-gradient(90deg,var(--accent-soft) 0 44.4%,var(--warn-soft) 44.4% 61.1%,var(--bad-soft) 61.1% 100%);overflow:hidden}
+.target{position:absolute;top:28px;height:24px;border:2px dashed var(--accent);border-radius:8px;left:33.3%;width:11.1%}
+.target-l{position:absolute;top:56px;left:33.3%;width:11.1%;text-align:center;font-size:12px;font-weight:700;color:var(--accent)}
+.ticks{position:absolute;left:0;right:0;top:58px;font-size:12px;color:var(--ink-2)}
+.ticks span{position:absolute;transform:translateX(-50%);white-space:nowrap}
+.pin{position:absolute;top:0;transform:translateX(-50%);display:flex;flex-direction:column;align-items:center;gap:2px;transition:left .9s var(--ease)}
+.pin b{font-size:13px;font-weight:800;padding:3px 8px;border-radius:8px;color:#fff;white-space:nowrap;font-variant-numeric:tabular-nums}
+.pin i{width:3px;height:20px;border-radius:2px}
+.pin.before b{background:var(--bad)} .pin.before i{background:var(--bad)}
+.pin.after b{background:var(--accent)} .pin.after i{background:var(--accent)}
+.pin.before{opacity:.8}
+@media (max-width:600px){.ticks .mid{display:none}.pin b{font-size:12px;padding:2px 6px}.pin b .pl{display:none}}
+.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-top:22px}
+@media (max-width:860px){.stats{grid-template-columns:repeat(2,1fr)}}
+.stat{border:1px solid var(--line-2);border-radius:var(--r);padding:12px 14px;background:var(--surface-2)}
+.stat .k{font-size:13px;color:var(--ink-2);font-weight:600}
+.stat .v{font-size:22px;font-weight:800;font-variant-numeric:tabular-nums;line-height:1.3;letter-spacing:-.01em}
+.stat .was{font-size:14px;color:var(--ink-2)}
+.stat .d{font-size:13px;font-weight:700}
+.stat .d.good{color:var(--accent)} .stat .d.worse{color:var(--bad)} .stat .d.same{color:var(--ink-2)}
+.share-row{display:flex;flex-wrap:wrap;gap:8px;margin-top:18px}
+
+.cols{display:grid;grid-template-columns:1.4fr 1fr;gap:16px;margin-top:16px}
+@media (max-width:860px){.cols{grid-template-columns:1fr}}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:var(--r-lg);padding:18px 20px;box-shadow:var(--shadow);display:none}
+.card.on{display:block}
+.card h3{margin:0 0 12px;font-size:17px;display:flex;justify-content:space-between;gap:8px;align-items:center}
+.card h3 small{font-size:13px;color:var(--ink-2);font-weight:600}
+.swaps{list-style:none;margin:0;padding:0;display:flex;flex-wrap:wrap;gap:8px}
+.swaps li{display:inline-flex;align-items:center;gap:6px;font-size:14px;border:1px solid var(--line-2);border-radius:10px;padding:5px 10px;background:var(--surface-2)}
+.swaps s{color:var(--bad);text-decoration-thickness:1.5px}
+.swaps .arr{color:var(--ink-2)}
+.swaps b{color:var(--accent);font-weight:700}
+.swaps li.all{border:0;background:none;padding:0}
+.ask{margin:0;padding-left:20px}
+.ask li{margin:4px 0}
+.ask-empty{color:var(--ink-2);margin:0}
+
+details.how{margin:22px 0 0;background:var(--surface);border:1px solid var(--line);border-radius:var(--r-lg);padding:4px 20px}
+details.how summary{cursor:pointer;font-weight:700;min-height:52px;display:flex;align-items:center}
+details.how ul{margin:0 0 16px;padding-left:20px;color:var(--ink-2)}
+details.how li{margin:6px 0}
+footer{padding:28px 0 80px;color:var(--ink-2);font-size:14px}
+.toast{position:fixed;left:50%;bottom:24px;transform:translate(-50%,16px);background:var(--ink);color:#fff;padding:10px 16px;border-radius:12px;font-size:15px;font-weight:600;opacity:0;transition:opacity .2s,transform .2s var(--ease);pointer-events:none;display:flex;gap:8px;align-items:center;z-index:20}
+.toast.on{opacity:1;transform:translate(-50%,0)}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<a class="skip" href="#in">Skip to the text box</a>
+<header class="wrap">
+  <div class="brand">
+    <svg width="30" height="30" viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="9" fill="#0e7490"/><path d="M9 22V10h6a4 4 0 0 1 0 8h-6m6 0 6 6m0-6-6 6" stroke="#fff" stroke-width="2.6" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>
+    PlainRx
+  </div>
+  <h1>Medical papers, <em>in words you already know.</em></h1>
+  <p class="lede">Most discharge notes, lab results and medicine labels read at a high school or college level. Experts say patient papers should read at grade 6–8. Paste yours and watch the grade drop.</p>
+  <div class="facts" aria-label="Key facts">
+    <span class="fact"><b>~1 in 3</b> US adults has basic or below-basic health literacy</span>
+    <span class="fact"><b>0</b> AI credits used. Runs in your browser</span>
+    <span class="fact"><b>Private:</b> your text never leaves this page</span>
+  </div>
+</header>
+
+<main class="wrap" id="main">
+  <div class="samples" role="group" aria-label="Try a sample">
+    <span>Try a sample:</span>
+    <button class="chip" data-s="discharge" aria-pressed="false">Hospital discharge</button>
+    <button class="chip" data-s="rx" aria-pressed="false">Medicine label</button>
+    <button class="chip" data-s="lab" aria-pressed="false">Lab results</button>
+    <button class="chip" data-s="consent" aria-pressed="false">Consent form</button>
+  </div>
+
+  <div class="grid">
+    <section class="panel" aria-labelledby="inLabel">
+      <div class="panel-h"><label id="inLabel" for="in">Original</label><span id="inGrade" aria-live="polite"></span></div>
+      <div class="panel-b"><textarea id="in" spellcheck="false" placeholder="Paste text from a discharge sheet, patient portal, lab report or medicine label…"></textarea></div>
+      <div class="panel-f">
+        <button class="btn primary" id="go">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m12 3 1.9 5.8L20 10l-5 3.9L16.6 20 12 16.6 7.4 20 9 13.9 4 10l6.1-1.2z"/></svg>
+          Make it plain
+        </button>
+        <button class="btn ghost" id="clear">Clear</button>
+        <span class="hint" id="count">⌘/Ctrl + Enter</span>
+      </div>
+    </section>
+
+    <section class="panel" aria-labelledby="outLabel">
+      <div class="panel-h"><h2 id="outLabel">Plain version</h2><span id="outGrade"></span></div>
+      <div class="panel-b">
+        <div id="out" tabindex="-1" aria-live="polite">
+          <div class="empty"><p>Your plain version shows up here.</p><p style="font-size:15px">Changed words are <span class="sw" style="cursor:default">marked like this</span>. Tap one to see the original word.</p></div>
+        </div>
+      </div>
+      <div class="panel-f">
+        <button class="btn" id="copy" disabled>
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15V5a2 2 0 0 1 2-2h10"/></svg>
+          Copy
+        </button>
+        <button class="btn" id="speak" disabled aria-pressed="false">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 5 6 9H2v6h4l5 4z"/><path d="M15.5 8.5a5 5 0 0 1 0 7M19 5a10 10 0 0 1 0 14"/></svg>
+          <span>Read aloud</span>
+        </button>
+        <button class="btn" id="bigger" disabled aria-pressed="false" title="Larger text">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 19 8 5l5 14M4.8 14h6.4M15 19l3-8 3 8M15.9 16.5h4.2"/></svg>
+          Bigger text
+        </button>
+        <button class="btn ghost" id="orig" disabled aria-pressed="false">Show what changed</button>
+      </div>
+    </section>
+  </div>
+
+  <section class="result" id="result" aria-labelledby="headline">
+    <p class="headline" id="headline"></p>
+    <p class="sub" id="sub"></p>
+    <div class="ruler" id="ruler" role="img">
+      <div class="track"></div>
+      <div class="target"></div>
+      <div class="target-l">Goal</div>
+      <div class="ticks"><span style="left:0%">K</span><span class="mid" style="left:22.2%">4th</span><span class="mid" style="left:55.5%">10th</span><span style="left:72.2%">College</span><span style="left:100%">Grad</span></div>
+      <div class="pin before" id="pinB"><b id="pinBv"></b><i></i></div>
+      <div class="pin after" id="pinA"><b id="pinAv"></b><i></i></div>
+    </div>
+    <div class="stats" id="stats"></div>
+    <div class="share-row">
+      <button class="btn primary" id="card">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12v7a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-7M16 6l-4-4-4 4M12 2v13"/></svg>
+        Share result card
+      </button>
+      <button class="btn" id="link">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 13a5 5 0 0 0 7.5.5l3-3a5 5 0 0 0-7-7l-1.7 1.7"/><path d="M14 11a5 5 0 0 0-7.5-.5l-3 3a5 5 0 0 0 7 7l1.7-1.7"/></svg>
+        Copy link to this text
+      </button>
+    </div>
+  </section>
+
+  <div class="cols">
+    <section class="card" id="swapCard" aria-labelledby="swapH">
+      <h3 id="swapH">Words we swapped <small id="swapN"></small></h3>
+      <ul class="swaps" id="swaps"></ul>
+    </section>
+    <section class="card" id="askCard" aria-labelledby="askH">
+      <h3 id="askH">Still unclear? Ask your care team</h3>
+      <ul class="ask" id="ask"></ul>
+    </section>
+  </div>
+
+  <details class="how">
+    <summary>How it works, and what it can't do</summary>
+    <ul>
+      <li><b>Word swaps:</b> about 490 medical terms, phrases and dosing short forms (like <i>hypertension</i>, <i>b.i.d.</i>, <i>NPO</i>) become everyday words. Lab test names keep their name with a short meaning, so you can still match them on your report.</li>
+      <li><b>Shorter sentences:</b> long sentences split at semicolons and joining words like "which" and "however".</li>
+      <li><b>Reading grade:</b> the Flesch-Kincaid grade, worked out in code from words per sentence and syllables per word. It's the same formula Microsoft Word uses.</li>
+      <li><b>Limits:</b> it follows fixed rules, so it can miss context, and grammar can be rough after a split. It does not check medical facts or give advice. Always check with your doctor, nurse or pharmacist.</li>
+      <li><b>Cost and privacy:</b> no AI model, no server, no tracking, so it uses 0 credits per use. A share link holds the text inside the link itself, so only share text you're fine with others seeing.</li>
+    </ul>
+  </details>
+</main>
+
+<footer class="wrap">Made by @patel.rutul07 on <a href="https://hub.sant.ai/projects/plainrx">Santai</a> for Hack Week #1. Grade goal follows AMA and NIH guidance for patient materials. Not medical advice.</footer>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script>
+// ================= Dictionary: term -> plain =================
+// Longest match wins, so phrases beat single words.
+const DICT = {
+// --- conditions
+"hypertension":"high blood pressure","hypotension":"low blood pressure","hyperlipidemia":"high cholesterol","hypercholesterolemia":"high cholesterol",
+"hyperglycemia":"high blood sugar","hypoglycemia":"low blood sugar","diabetes mellitus":"diabetes","myocardial infarction":"heart attack",
+"cerebrovascular accident":"stroke","CVA":"stroke","MI":"heart attack","acute exacerbation":"sudden flare-up","congestive heart failure":"heart failure","CHF":"heart failure",
+"atrial fibrillation":"irregular heartbeat (AFib)","arrhythmia":"irregular heartbeat","tachycardia":"fast heartbeat","bradycardia":"slow heartbeat",
+"dyspnea":"shortness of breath","SOB":"shortness of breath","edema":"swelling","pedal edema":"swelling in the feet","bilateral pedal edema":"swelling in both feet",
+"pyrexia":"fever","febrile":"feverish","febrile symptoms":"a fever","afebrile":"no fever","emesis":"vomiting","pruritus":"itching","erythema":"redness",
+"syncope":"fainting","vertigo":"spinning dizziness","cephalgia":"headache","myalgia":"muscle pain","arthralgia":"joint pain",
+"fracture":"broken bone","contusion":"bruise","laceration":"cut","abrasion":"scrape","hemorrhage":"heavy bleeding","hematoma":"a pocket of blood under the skin",
+"thrombosis":"blood clot","deep vein thrombosis":"blood clot in a deep vein (DVT)","DVT":"blood clot in a deep vein (DVT)","pulmonary embolism":"blood clot in the lung",
+"embolus":"traveling blood clot","pneumonia":"lung infection (pneumonia)","urinary tract infection":"bladder infection (UTI)","UTI":"bladder infection (UTI)",
+"COPD":"long-term lung disease (COPD)","chronic obstructive pulmonary disease":"long-term lung disease (COPD)","renal failure":"kidney failure","renal insufficiency":"weak kidneys",
+"chronic kidney disease":"long-term kidney disease","CKD":"long-term kidney disease","hepatic":"liver","renal":"kidney","cardiac":"heart","pulmonary":"lung",
+"cardiopulmonary":"heart or lung","gastrointestinal":"stomach and gut","cutaneous":"skin","ocular":"eye","neurological":"nerve and brain","musculoskeletal":"muscle and bone",
+"benign":"not cancer","malignant":"cancer","malignancy":"cancer","neoplasm":"growth","carcinoma":"cancer","metastasis":"cancer that has spread","metastatic":"spread to other parts of the body",
+"lesion":"spot","nodule":"small lump","small mass":"small lump","a mass":"a lump","cyst":"fluid-filled sac","polyp":"small growth","anemia":"low red blood cells",
+"sepsis":"serious body-wide infection","inflammation":"swelling and irritation","acute":"sudden","chronic":"long-term",
+"asymptomatic":"without symptoms","symptomatic":"having symptoms","idiopathic":"of unknown cause","etiology":"cause","prognosis":"likely outcome",
+"comorbidity":"other health problem","comorbidities":"other health problems","exacerbation":"flare-up","remission":"a time with no signs of disease",
+"obese range":"high weight range","obesity":"high body weight","dehydration":"not enough fluids in the body","hyponatremia":"low sodium in the blood","hyperkalemia":"high potassium","hypokalemia":"low potassium",
+"GERD":"acid reflux","gastroesophageal reflux disease":"acid reflux","osteoarthritis":"wear-and-tear arthritis","osteoporosis":"weak bones",
+"cellulitis":"skin infection","otitis media":"middle ear infection","pharyngitis":"sore throat","rhinitis":"runny or stuffy nose","conjunctivitis":"pink eye",
+"diarrhea":"loose stools","incontinence":"leaking urine","dysuria":"pain when peeing","hematuria":"blood in the urine",
+"dysphagia":"trouble swallowing","insomnia":"trouble sleeping","fatigue":"tiredness","malaise":"feeling unwell","lethargy":"low energy","lethargic":"very tired",
+"orthostatic":"when standing up","ischemia":"poor blood flow","ischemic":"poor blood flow","stenosis":"narrowing","occlusion":"blockage","aneurysm":"bulging blood vessel",
+"purulent drainage":"pus","purulent":"pus-filled","signs of infection":"signs of infection","extremity":"arm or leg","extremities":"arms and legs",
+"acute cardiopulmonary process":"sudden heart or lung problem",
+// --- tests (keep the name, add meaning)
+"CBC":"blood count (CBC)","complete blood count":"blood count (CBC)","BMP":"basic blood chemistry panel","CMP":"blood chemistry panel",
+"HbA1c":"A1C (3-month blood sugar average)","hemoglobin A1c":"A1C (3-month blood sugar average)","A1C":"A1C (3-month blood sugar average)",
+"LDL":"LDL (\"bad\" cholesterol)","HDL":"HDL (\"good\" cholesterol)","triglycerides":"triglycerides (blood fats)",
+"serum creatinine":"creatinine (a kidney waste product) in your blood","creatinine":"creatinine (a kidney waste product)","eGFR":"eGFR (kidney filter score)",
+"glucose":"blood sugar","serum":"blood","WBC":"white blood cell count","platelets":"platelets (clotting cells)","INR":"INR (blood clotting test)",
+"ECG":"EKG (heart rhythm test)","EKG":"EKG (heart rhythm test)","electrocardiogram":"EKG (heart rhythm test)","echocardiogram":"heart ultrasound",
+"CT scan":"CT scan (detailed X-ray)","chest radiograph":"chest X-ray","radiograph":"X-ray","ultrasound":"ultrasound (sound-wave picture)",
+"body mass index":"BMI (weight-for-height score)","BMI":"BMI (weight-for-height score)","mammogram":"breast X-ray (mammogram)",
+"biopsy":"tissue sample (biopsy)","colonoscopy":"camera check of the colon","endoscopy":"camera check of the gut",
+"was negative":"was negative (not found)","were negative":"were negative (not found)","is negative":"is negative (not found)","came back negative":"came back negative (not found)",
+"was positive":"was positive (found)","were positive":"were positive (found)","is positive":"is positive (found)","came back positive":"came back positive (found)",
+"within normal limits":"normal","unremarkable":"normal","WNL":"normal",
+// --- care & procedures
+"catheter":"thin tube","catheterization":"placing a thin tube","IV":"IV (through a vein)","intravenous diuretics":"water pills through a vein","intravenous":"through a vein",
+"intramuscular":"into a muscle","subcutaneous":"under the skin","at the incision site":"where the cut is","incision site":"cut","incision":"cut","sutures":"stitches","suture":"stitch",
+"dressing":"bandage","excision":"removal","resection":"removal","under local anesthesia":"while the area is numbed","local anesthesia":"numbing medicine",
+"general anesthesia":"medicine that puts you to sleep","anesthesia":"medicine that blocks pain","sedation":"medicine to relax you","intubation":"placing a breathing tube",
+"demonstrated adequate ambulation without assistance":"walked on your own","adequate ambulation":"walking well","ambulate":"walk","ambulation":"walking","ambulatory":"able to walk",
+"physical therapy":"exercise therapy","vital signs":"pulse, breathing, temperature and blood pressure","vitals":"pulse, breathing, temperature and blood pressure","BP":"blood pressure","HR":"heart rate",
+"elevated compared with":"higher than","elevated compared to":"higher than","mildly elevated":"a little high","elevated":"high","was decreased":"was low","decreased":"lower","diminished":"lower",
+"mildly":"a little","moderately":"fairly","markedly":"very","abnormal":"not normal","bilateral":"both sides","unilateral":"one side",
+"anterior":"front","posterior":"back","distal":"farther from the body","proximal":"closer to the body","superficial":"near the surface",
+"follow up with":"see","follow-up appointment":"check-up visit","follow-up":"check-up","PCP":"main doctor","primary care physician":"main doctor","primary care provider":"main doctor",
+"ED":"emergency room","emergency department":"emergency room","admitted with":"in the hospital for","admitted for":"in the hospital for","admitted to the hospital":"kept in the hospital","and was treated with":"and treated with",
+"discharge instructions":"going-home instructions","prior to discharge":"before going home","discharged":"sent home","discharge":"going home",
+"outpatient":"without staying overnight","inpatient":"staying in the hospital","referral":"note to see another doctor",
+"elevate the extremity above the level of the heart":"prop your arm or leg up higher than your heart","above the level of the heart":"higher than your heart",
+// --- medicines
+"medication":"medicine","medications":"medicines","prescribed":"ordered","analgesic":"pain reliever","analgesics":"pain relievers",
+"antipyretic":"fever reducer","anti-inflammatory":"swelling reducer","NSAID":"pain reliever like ibuprofen","NSAIDs":"pain relievers like ibuprofen",
+"anticoagulant":"blood thinner","anticoagulants":"blood thinners","anticoagulation":"blood thinner treatment","antihypertensive":"blood pressure medicine",
+"antibiotic":"antibiotic (germ-killing medicine)","antibiotics":"antibiotics (germ-killing medicines)","antiemetic":"anti-nausea medicine","diuretic":"water pill","diuretics":"water pills",
+"initiating statin therapy":"starting a cholesterol medicine (statin)","statin therapy":"a cholesterol medicine (statin)","statin":"cholesterol medicine (statin)",
+"topical":"for the skin","orally":"by mouth","sublingual":"under the tongue","dosage":"dose",
+"contraindicated in patients with":"do not use if you have","contraindicated":"not safe to use","contraindication":"reason not to use",
+"hypersensitivity reactions":"allergic reactions","hypersensitivity":"allergy","anaphylaxis":"severe allergic reaction",
+"potential adverse events":"possible problems","adverse events":"problems","adverse event":"problem","adverse reactions":"bad reactions","adverse reaction":"bad reaction","adverse effects":"side effects",
+"titrate":"adjust slowly","taper":"lower slowly","discontinue use":"stop taking it","discontinue":"stop","discontinued":"stopped",
+"administer":"give","administered":"given","initiate":"start","initiated":"started","initiating":"starting",
+"over-the-counter":"store-bought","OTC":"store-bought","adherence":"taking it as told","regimen":"plan","do not exceed":"do not take more than",
+"concurrent ingestion":"taking them together","concurrent":"at the same time","alcoholic beverages":"alcohol","operating machinery":"using machines","use caution when":"be careful when",
+// --- dosing short forms
+"q.d.":"once a day","qd":"once a day","b.i.d.":"twice a day","BID":"twice a day","t.i.d.":"3 times a day","tid":"3 times a day","TID":"3 times a day",
+"q.i.d.":"4 times a day","qid":"4 times a day","QID":"4 times a day","q.h.s.":"at bedtime","qhs":"at bedtime","QHS":"at bedtime","h.s.":"at bedtime",
+"p.r.n.":"only when needed","prn":"only when needed","PRN":"only when needed","p.o.":"by mouth","PO":"by mouth","NPO after midnight":"nothing to eat or drink after midnight","NPO":"nothing to eat or drink",
+"q4h":"every 4 hours","q6h":"every 6 hours","q8h":"every 8 hours","q12h":"every 12 hours","a.c.":"before meals","p.c.":"after meals","STAT":"right away",
+"Hx":"history","Dx":"diagnosis","Tx":"treatment","Sx":"symptoms","s/p":"after","w/o":"without","c/o":"complains of","y/o":"year-old","r/o":"rule out",
+// --- wordy phrases
+"the patient was":"you were","patient was":"you were","the patient is":"you are","patient is":"you are","the patient has":"you have","the patient":"you","patients":"people",
+"resulted in significant improvement of":"helped a lot with","resulted in significant improvement in":"helped a lot with","significant improvement":"big improvement",
+"diagnosed with":"found to have","utilize":"use","utilized":"used","approximately":"about","sufficient":"enough","insufficient":"not enough",
+"prior to":"before","your prior result":"your last result","prior":"earlier","subsequent to":"after","subsequently":"later","in the event that":"if","in order to":"to",
+"commence":"start","terminate":"end","assistance":"help","demonstrated no":"showed no","demonstrated":"showed","demonstrate":"show",
+"indicates suboptimal glycemic control":"shows your blood sugar is not well controlled","suboptimal glycemic control":"blood sugar that is not well controlled","glycemic control":"blood sugar control","suboptimal":"not good enough",
+"indicates":"shows","indicate":"show","no further intervention is indicated at this time":"you do not need more treatment now","is indicated":"is needed",
+"obtain":"get","obtained":"got","adequate":"enough","adequately":"well enough","additional evaluation":"another check-up","additional":"more","additionally":"also","further":"more",
+"however":"but","therefore":"so","consequently":"so","nevertheless":"still","furthermore":"also","moreover":"also","immediately":"right away",
+"notify your physician":"tell your doctor","notify":"tell","contact your healthcare provider":"call your doctor","contact your physician":"call your doctor","contact the study physician":"call the study doctor",
+"physician":"doctor","clinician":"doctor or nurse","healthcare provider":"doctor or nurse","health care provider":"doctor or nurse","your provider":"your doctor or nurse",
+"persistent":"lasting","persists":"keeps going","significant":"big","significantly":"a lot","report any":"tell your doctor about any",
+"abstain from":"stay away from","refrain from":"do not","avoid strenuous activity":"avoid hard exercise","strenuous":"hard","exertion":"effort",
+"consume":"eat or drink","ingestion":"swallowing","excessive":"too much","modify":"change",
+"monitor daily weights":"weigh yourself every day","monitor":"watch","monitoring":"checking",
+"evaluate":"check","evaluation":"check-up","assess":"check","assessment":"check","hydration":"drinking fluids",
+"restrict sodium intake to less than":"keep sodium (salt) under","sodium intake":"sodium (salt)","limit fluid intake to":"drink no more than","fluid intake":"how much you drink",
+"bowel movement":"poop","urinate":"pee","onset":"start","severity":"how bad","resolves":"goes away","resolved":"gone away",
+"recurrence":"coming back","risk factors":"things that raise your risk","risk factor":"thing that raises your risk","prophylaxis":"prevention","prophylactic":"preventive",
+"standard therapeutic interventions":"usual treatments","therapeutic interventions":"treatments","therapeutic":"treatment","intervention":"treatment","therapy":"treatment",
+"your participation in this study is voluntary":"taking part in this study is your choice","alternatives to participation include":"instead of taking part, you can choose",
+"to which you are otherwise entitled":"you would normally get","participation":"taking part","participate":"take part","voluntary":"your choice","withdraw":"stop",
+"informed consent":"agreement after learning the facts","risks and benefits":"good and bad points","alternatives":"other choices",
+"is advised to":"should","are advised to":"should","it is recommended that":"we suggest","is recommended":"is suggested","recommends":"suggests","recommended":"suggested",
+"it is imperative that you":"you must","it is imperative that":"you must","it is important to":"please",
+"if weight increases":"if your weight goes up","increases":"goes up","involves":"includes","consistent with":"which points to",
+"may experience":"may have","you experience":"you have","experience any":"have any","patients experience":"people have","experiencing":"having","sensation":"feeling","discomfort":"pain","nocturnal":"at night",
+"postoperative":"after surgery","post-operative":"after surgery","preoperative":"before surgery","pre-operative":"before surgery","perioperative":"around the time of surgery",
+"postprandial":"after eating","hereditary":"runs in families","congenital":"present from birth",
+"restrict":"limit","intake":"amount","may result in":"can cause",
+"hepatic impairment":"liver problems","renal impairment":"kidney problems","impairment":"problems",
+"is a significant risk factor for":"raises your risk of","is a major risk factor for":"raises your risk of","is a risk factor for":"raises your risk of",
+"involves a biopsy":"includes taking a tissue sample (biopsy)","a biopsy is recommended":"a tissue sample (biopsy) is suggested"
+};
+
+const TERMS = Object.keys(DICT).sort((a,b)=>b.length-a.length);
+const esc = s=>s.replace(/[.*+?^${}()|[\]\\\/]/g,"\\$&");
+// Short all-caps forms only match in caps (so "ED" doesn't hit "ed", "IV" doesn't hit "iv").
+const CASE_SENSITIVE = new Set(TERMS.filter(t=>/^[A-Z0-9]{2,}s?$/.test(t) || /^(Hx|Dx|Tx|Sx|HbA1c|eGFR)$/.test(t)));
+const RE = new RegExp("(?<![\\w-])(" + TERMS.map(esc).join("|") + ")(?![\\w-]|\\.\\w)", "gi");
+const LOOKUP = {}; for(const t of TERMS){ if(!CASE_SENSITIVE.has(t)) LOOKUP[t.toLowerCase()] = t; }
+const lookupTerm = m => CASE_SENSITIVE.has(m) ? m : (LOOKUP[m.toLowerCase()] ?? null);
+
+// ================= Rewriting =================
+// Swapped spans are marked as \u0001plain\u0002index\u0003 so the UI can show the original.
+let ORIG = [];
+function swapTerms(text, changes){
+  return text.replace(RE, (m, _g, off, whole)=>{
+    const key = lookupTerm(m);
+    if(!key) return m;
+    let rep = DICT[key];
+    if(rep.toLowerCase() === m.toLowerCase()) return m;
+    const before = whole.slice(0, off);
+    if(/^[A-Z]/.test(m) && (before.trim()==="" || /[.!?:\n]\s*$/.test(before))) rep = rep[0].toUpperCase()+rep.slice(1);
+    changes.set(key, DICT[key]);
+    ORIG.push(m);
+    return "\u0001" + rep + "\u0002" + (ORIG.length-1) + "\u0003";
+  });
+}
+
+function splitLong(sentence){
+  const words = sentence.split(/\s+/).filter(Boolean);
+  if(words.length <= 16) return [sentence];
+  if(sentence.includes(";")){
+    return sentence.split(/;\s*/).filter(p=>p.trim()).flatMap(p=>splitLong(cap(p.replace(/[.!?]*$/,"")+".")));
+  }
+  const re = /(,\s+(?:and|but|which|so)\s+|\s+(?:however|because|although|unless)\s+)/gi;
+  let best=null, mid=sentence.length/2, m;
+  while((m=re.exec(sentence))){
+    const w = m[0].trim().replace(/^,\s*/,"").toLowerCase();
+    if((w==="and"||w==="but") && /,[^,]{0,40}$/.test(sentence.slice(0,m.index))) continue; // a list, not a clause
+    if(w==="which"){ const nx=(sentence.slice(m.index+m[0].length).replace(/^\u0001/,"").match(/^[A-Za-z]+/)||[""])[0].toLowerCase();
+      if(!/^(is|was|are|were|can|could|may|might|will|would|should|has|have|had|does|did|means|helps|helped)$/.test(nx) && !/^[a-z]+(s|ed)$/.test(nx) || /^(this|thus|its|his|us)$/.test(nx)) continue; }
+    if(!best || Math.abs(m.index-mid)<Math.abs(best.index-mid)) best={index:m.index,len:m[0].length,word:w};
+  }
+  if(best && best.index>20 && sentence.length-best.index>20){
+    const a = sentence.slice(0,best.index).replace(/[,;]\s*$/,"");
+    let b = sentence.slice(best.index+best.len);
+    const lead = {which:"This ",because:"This is because ",although:"Still, ",however:"But ",unless:"Unless ",so:"So ",but:"But ",and:""}[best.word] ?? "";
+    b = lead ? lead + b : b;
+    return [...splitLong(a.replace(/[.!?]*$/,"")+"."), ...splitLong(cap(b))];
+  }
+  return [sentence];
+}
+const cap = s=>{ s=s.trim(); let i=s.search(/[A-Za-z\u0001]/); if(i<0) return s; if(s[i]==="\u0001") i++; if(/[A-Z]/.test(s[i+1]||"")) return s; return s.slice(0,i)+s[i].toUpperCase()+s.slice(i+1); };
+
+function sentences(par){
+  const prot = par.replace(/\b(e\.g|i\.e|Dr|Mr|Mrs|Ms|vs|approx|St|No)\./g, "$1\u0004")
+    .replace(/(\d)\.(\d)/g, "$1\u0004$2")
+    .replace(/\b([a-zA-Z])\.(?=[a-zA-Z]\.)/g, "$1\u0004").replace(/\b([a-zA-Z]\u0004[a-zA-Z])\.(?=[a-zA-Z]\u0004|\s+[a-z])/g, "$1\u0004");
+  return (prot.match(/[^.!?]+(?:[.!?]+["')\]]*|$)/g)||[]).map(s=>s.replace(/\u0004/g,".").trim()).filter(Boolean);
+}
+
+const M = "(?:\\u0002\\d+\\u0003)?"; // optional end-of-marker
+function tidy(s){
+  return s
+    .replace(/\b([Tt]he|[Aa]n?)\s+\u0001(a|an|the)\s/g, (x,art,v)=>"\u0001"+(/^[A-Z]/.test(art)?v[0].toUpperCase()+v.slice(1):v)+" ") // "the a pocket" -> "a pocket"
+    .replace(new RegExp("\\b([Yy]ou)"+M+"\\s+was\\b","g"), (x)=>x.replace(/was$/,"were"))
+    .replace(new RegExp("\\b([Yy]ou were)"+M+"(.{0,80}?)\\band was\\b","g"), (x)=>x.replace(/and was$/,"and were"))
+    .replace(/\b([Aa])n(\s+\u0001?)(?=[b-df-hj-np-tv-z])/g,"$1$2")
+    .replace(/\b([Aa])(\s+\u0001?)(?=[aeio])/g,"$1n$2")
+    .replace(/  +/g," ");
+}
+
+function rewrite(text){
+  const changes = new Map(); ORIG = [];
+  const out = text.replace(/\r/g,"").split("\n").map(line=>{
+    if(!line.trim()) return "";
+    const bullet = (line.match(/^\s*(?:[-*•]|\d+[.)])\s+/)||[""])[0];
+    const body = swapTerms(line.slice(bullet.length), changes);
+    return bullet + tidy(sentences(body).flatMap(splitLong).join(" "));
+  }).join("\n");
+  return {marked: out, changes};
+}
+const strip = s=>s.replace(/\u0001([^\u0002]*)\u0002[^\u0003]*\u0003/g,"$1");
+
+// ================= Readability (Flesch-Kincaid, computed in code) =================
+function syllables(w){
+  w = w.toLowerCase().replace(/[^a-z]/g,"");
+  if(!w) return 0;
+  if(w.length<=3) return 1;
+  w = w.replace(/(?:[^laeiouy]es|ed|[^laeiouy]e)$/,"").replace(/^y/,"");
+  const m = w.match(/[aeiouy]{1,2}/g);
+  return Math.max(1, m ? m.length : 1);
+}
+function stats(text){
+  const lines = text.replace(/\r/g,"").split("\n").filter(l=>l.trim());
+  let sents=0, words=0, syl=0, hard=0;
+  for(const l of lines){
+    sents += Math.max(1, sentences(l).length);
+    for(const w of l.match(/[A-Za-z][A-Za-z'’-]*/g)||[]){ const s=w.split("-").reduce((a,p)=>a+syllables(p),0); words++; syl+=s; if(s>=3) hard++; }
+  }
+  if(!words) return null;
+  const grade = 0.39*(words/sents) + 11.8*(syl/words) - 15.59;
+  const ease = 206.835 - 1.015*(words/sents) - 84.6*(syl/words);
+  return {grade:Math.min(18,Math.max(0,grade)), ease:Math.min(100,Math.max(0,ease)), wps:words/sents, hardPct:100*hard/words, words, sents};
+}
+const band = g => g<=8 ? ["ok","Easy to read"] : g<=11 ? ["warn","Hard for many"] : ["bad","Too hard for most"];
+const ord = n => n + (n%100>=11&&n%100<=13 ? "th" : ({1:"st",2:"nd",3:"rd"}[n%10]||"th"));
+const level = g => { const r=Math.round(g); return r<1 ? "Kindergarten" : r<=12 ? ord(r)+" grade" : r<=16 ? "College" : "Graduate school"; };
+const levelShort = g => { const r=Math.round(g); return r<1 ? "K" : r<=12 ? ord(r) : r<=16 ? "College" : "Grad"; };
+
+// ================= UI =================
+const $ = id=>document.getElementById(id);
+const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
+const SAMPLES = {
+discharge:`Discharge Instructions: Patient was admitted with an acute exacerbation of congestive heart failure and was treated with intravenous diuretics, which resulted in significant improvement of dyspnea and bilateral pedal edema. Prior to discharge, the patient demonstrated adequate ambulation without assistance. Continue furosemide 40 mg PO b.i.d. and monitor daily weights; notify your physician immediately if weight increases by more than 3 pounds in 24 hours or if you experience persistent shortness of breath, syncope, or chest discomfort. Restrict sodium intake to less than 2 grams per day and limit fluid intake to 1.5 liters daily. Follow up with your PCP in 7 days.`,
+rx:`Take 1 tablet PO q.d. with food. May cause dizziness; use caution when operating machinery. Do not consume alcoholic beverages while taking this medication, as concurrent ingestion may result in adverse effects. Contraindicated in patients with hepatic impairment. If you experience hypersensitivity reactions, including pruritus, erythema, or dyspnea, discontinue use and contact your healthcare provider immediately. Take ibuprofen 400 mg q6h p.r.n. for pain; do not exceed 1,200 mg in 24 hours.`,
+lab:`Your CBC was within normal limits. Your HbA1c was 7.8%, which indicates suboptimal glycemic control and is elevated compared with your prior result. Your LDL was 162 mg/dL; hyperlipidemia is a significant risk factor for myocardial infarction and cerebrovascular accident. Serum creatinine was mildly elevated, and eGFR was decreased, consistent with chronic kidney disease stage 2. Your physician recommends initiating statin therapy and additional evaluation in 3 months.`,
+consent:`Your participation in this study is voluntary, and you may withdraw at any time without penalty or loss of benefits to which you are otherwise entitled. The procedure involves a biopsy under local anesthesia; potential adverse events include hemorrhage, infection, and hematoma at the incision site. In the event that you experience persistent discomfort or febrile symptoms subsequent to the procedure, it is imperative that you contact the study physician immediately. Alternatives to participation include standard therapeutic interventions, which your provider will discuss with you.`
+};
+let last = null; // {a,b,plain}
+
+function escHtml(s){ return s.replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c])); }
+function pill(g){ const [c,t]=band(g); return `<span class="gpill ${c}"><span class="dot" aria-hidden="true"></span>Grade ${g.toFixed(1)} · ${t}</span>`; }
+
+function render(marked){
+  const out = $("out"); out.innerHTML = ""; out.classList.remove("reveal");
+  let i = 0;
+  for(const p of marked.split(/(\u0001[^\u0002]*\u0002\d+\u0003)/)){
+    const m = p.match(/^\u0001([^\u0002]*)\u0002(\d+)\u0003$/);
+    if(m){
+      const b = document.createElement("span");
+      b.setAttribute("role","button"); b.tabIndex=0; b.className="sw"; b.style.setProperty("--i", i++);
+      const was = ORIG[+m[2]] ?? "";
+      b.dataset.plain = m[1]; b.dataset.was = was;
+      b.setAttribute("aria-label", `${m[1]}, was: ${was}`);
+      b.innerHTML = `<span class="txt">${escHtml(m[1])}</span><span class="was" aria-hidden="true">was: ${escHtml(was)}</span>`;
+      out.appendChild(b);
+    } else out.appendChild(document.createTextNode(p));
+  }
+  void out.offsetWidth; out.classList.add("reveal");
+}
+
+function statCard(k, a, b, fmt, better, dfmt=fmt){
+  const d = b - a, same = Math.abs(d) < 0.05, good = better==="down" ? d<0 : d>0;
+  const cls = same ? "same" : good ? "good" : "worse";
+  const txt = same ? "No change" : `${good?"▲ Better":"▼ Worse"} by ${dfmt(Math.abs(d))}`;
+  return `<div class="stat"><div class="k">${k}</div><div class="v">${fmt(b)}</div><div class="was">was ${fmt(a)}</div><div class="d ${cls}">${txt}</div></div>`;
+}
+
+function setPins(a, b){
+  const pos = g => (Math.min(18,Math.max(0,g))/18*100)+"%";
+  const lab = (k,g)=>`<span class="pl">${k}: </span>${levelShort(g)}`;
+  $("pinBv").innerHTML = lab("Before",a);
+  $("pinAv").innerHTML = lab("After",b);
+  $("pinB").style.left = pos(a);
+  const pa = $("pinA");
+  if(reduce){ pa.style.left = pos(b); return; }
+  pa.style.transition = "none"; pa.style.left = pos(a); void pa.offsetWidth;
+  pa.style.transition = ""; requestAnimationFrame(()=>{ pa.style.left = pos(b); });
+  // count the number down alongside
+  const t0 = performance.now(), dur = 900;
+  const step = now => { const k = Math.min(1,(now-t0)/dur), e = 1-Math.pow(1-k,3); $("pinAv").innerHTML = lab("After", a+(b-a)*e); if(k<1) requestAnimationFrame(step); };
+  requestAnimationFrame(step);
+}
+
+function run(opts){
+  const text = $("in").value;
+  if(!text.trim()){ toast("Paste some text first, or try a sample"); $("in").focus(); return; }
+  stopSpeak();
+  const {marked, changes} = rewrite(text);
+  render(marked);
+  const plain = strip(marked), a = stats(text), b = stats(plain);
+  if(!a || !b) return;
+  last = {a, b, plain};
+  ["copy","speak","bigger","orig"].forEach(id=>$(id).disabled=false);
+  $("inGrade").innerHTML = pill(a.grade); $("outGrade").innerHTML = pill(b.grade);
+
+  const drop = a.grade - b.grade;
+  $("headline").innerHTML = drop > 0.5
+    ? `<span class="from">${level(a.grade)}</span><span class="arrow" aria-label="to">→</span><span class="to">${level(b.grade)}</span>`
+    : `<span>${level(b.grade)} reading level</span>`;
+  $("sub").textContent = drop > 0.5
+    ? `${drop.toFixed(1)} grades easier. ` + (b.grade<=8 ? "Now inside the grade 6–8 goal for patient papers." : "Closer, but still above grade 8. Ask your care team to explain the rest.")
+    : "Little change. This text may already be plain, or its words aren't in our list yet.";
+  $("ruler").setAttribute("aria-label", `Reading level went from ${level(a.grade)} to ${level(b.grade)}. Goal is grade 6 to 8.`);
+  const r = $("result"); r.classList.remove("on"); void r.offsetWidth; r.classList.add("on");
+  setPins(a.grade, b.grade);
+
+  const one = x=>x.toFixed(1), pct = x=>Math.round(x)+"%", whole = x=>Math.round(x)+"";
+  $("stats").innerHTML =
+    statCard("Reading grade", a.grade, b.grade, one, "down") +
+    statCard("Reading ease (0–100)", a.ease, b.ease, whole, "up") +
+    statCard("Words per sentence", a.wps, b.wps, one, "down") +
+    statCard("Long words", a.hardPct, b.hardPct, pct, "down", x=>Math.round(x)+" points");
+
+  $("swapN").textContent = changes.size ? `${changes.size} swaps` : "";
+  $("swaps").innerHTML = changes.size
+    ? [...changes].map(([k,v],i)=>`<li${i>=10?' class="more" hidden':''}><s>${escHtml(k)}</s><span class="arr" aria-label="became">→</span><b>${escHtml(v)}</b></li>`).join("")
+      + (changes.size>10 ? `<li class="all"><button class="btn ghost" id="showAll" type="button">Show all ${changes.size}</button></li>` : "")
+    : `<li>No words from our list were found.</li>`;
+  $("showAll")?.addEventListener("click", ()=>{ document.querySelectorAll("#swaps .more").forEach(x=>x.hidden=false); $("showAll").parentElement.remove(); });
+  $("swapCard").classList.add("on");
+
+  const left = leftovers(plain);
+  $("ask").innerHTML = left.length
+    ? left.map(w=>`<li>What does <b>"${escHtml(w)}"</b> mean for me?</li>`).join("") + `<li>What should I do if I have a problem at night or on a weekend?</li>`
+    : `<li>Is there anything here I should watch for at home?</li><li>Who do I call if I have questions later?</li>`;
+  $("askCard").classList.add("on");
+  if(location.hash) history.replaceState(null,"",location.pathname);
+  if(innerWidth < 860 && !opts?.quiet) $("outLabel").closest(".panel").scrollIntoView({behavior: reduce ? "auto" : "smooth", block:"start"});
+}
+
+function leftovers(text){
+  const seen = new Set(), out = [];
+  for(const w of text.match(/[A-Za-z][A-Za-z-]{6,}/g)||[]){
+    const lw = w.toLowerCase(); if(seen.has(lw)) continue; seen.add(lw);
+    if(w.split("-").reduce((a,p)=>a+syllables(p),0) >= 4 && !COMMON.has(lw)) out.push(w);
+  }
+  return out.slice(0,5);
+}
+const COMMON = new Set("information everything everyone especially interesting immediately understanding temperature appointment emergency medicine medicines usually actually necessary category".split(" "));
+
+let toastT;
+function toast(t){ const el=$("toast"); el.textContent=t; el.classList.add("on"); clearTimeout(toastT); toastT=setTimeout(()=>el.classList.remove("on"),2400); }
+async function copyText(t,msg){ try{ await navigator.clipboard.writeText(t); toast(msg); }catch{ toast("Couldn't copy. Select the text and copy it by hand."); } }
+
+// --- read aloud
+function stopSpeak(){ if("speechSynthesis" in window) speechSynthesis.cancel(); const b=$("speak"); b.setAttribute("aria-pressed","false"); b.querySelector("span").textContent="Read aloud"; }
+$("speak").onclick = ()=>{
+  if(!("speechSynthesis" in window)) return toast("Read aloud isn't supported in this browser");
+  if(speechSynthesis.speaking){ stopSpeak(); return; }
+  const u = new SpeechSynthesisUtterance(last.plain); u.rate = .95; u.onend = stopSpeak;
+  speechSynthesis.speak(u);
+  $("speak").setAttribute("aria-pressed","true"); $("speak").querySelector("span").textContent="Stop";
+};
+
+// --- tap a swapped word to see the original (touch friendly)
+$("out").addEventListener("click", e=>{
+  const sw = e.target.closest(".sw"); if(!sw) return;
+  const was = sw.classList.contains("open");
+  document.querySelectorAll(".sw.open").forEach(x=>x.classList.remove("open"));
+  if(!was) sw.classList.add("open");
+});
+$("out").addEventListener("keydown", e=>{ if((e.key==="Enter"||e.key===" ") && e.target.classList.contains("sw")){ e.preventDefault(); e.target.click(); } });
+document.addEventListener("keydown", e=>{ if(e.key==="Escape") document.querySelectorAll(".sw.open").forEach(x=>x.classList.remove("open")); });
+
+$("orig").onclick = ()=>{
+  const on = $("orig").getAttribute("aria-pressed")!=="true";
+  $("orig").setAttribute("aria-pressed", on);
+  $("orig").textContent = on ? "Show plain words" : "Show what changed";
+  $("out").classList.toggle("showorig", on);
+  document.querySelectorAll("#out .sw").forEach(b=>{ b.querySelector(".txt").textContent = on ? b.dataset.was : b.dataset.plain; b.querySelector(".was").textContent = on ? "now: "+b.dataset.plain : "was: "+b.dataset.was; });
+};
+$("bigger").onclick = ()=>{ const on=$("out").classList.toggle("big"); $("bigger").setAttribute("aria-pressed", on); };
+
+// --- samples, run, clear, copy
+document.querySelectorAll("[data-s]").forEach(b=>b.onclick=()=>{
+  document.querySelectorAll("[data-s]").forEach(x=>x.setAttribute("aria-pressed", x===b));
+  $("in").value = SAMPLES[b.dataset.s]; updateCount(); run();
+});
+$("go").onclick = ()=>run();
+$("in").addEventListener("keydown", e=>{ if(e.key==="Enter" && (e.metaKey||e.ctrlKey)){ e.preventDefault(); run(); } });
+let liveT;
+function updateCount(){
+  const t=$("in").value, s=stats(t), n=(t.match(/\S+/g)||[]).length;
+  $("count").textContent = n ? `${n} words` : "⌘/Ctrl + Enter";
+  $("inGrade").innerHTML = s ? pill(s.grade) : "";
+}
+$("in").addEventListener("input", ()=>{ document.querySelectorAll("[data-s]").forEach(x=>x.setAttribute("aria-pressed","false")); clearTimeout(liveT); liveT=setTimeout(updateCount,250); });
+$("clear").onclick = ()=>{
+  stopSpeak(); $("in").value=""; last=null; updateCount();
+  $("out").innerHTML = `<div class="empty"><p>Your plain version shows up here.</p></div>`; $("out").classList.remove("showorig");
+  $("orig").setAttribute("aria-pressed","false"); $("orig").textContent="Show what changed";
+  ["copy","speak","bigger","orig"].forEach(id=>$(id).disabled=true);
+  $("outGrade").innerHTML=""; $("result").classList.remove("on"); $("swapCard").classList.remove("on"); $("askCard").classList.remove("on");
+  document.querySelectorAll("[data-s]").forEach(x=>x.setAttribute("aria-pressed","false"));
+  $("in").focus();
+};
+$("copy").onclick = ()=> last && copyText(last.plain, "Plain version copied");
+$("link").onclick = ()=>{
+  const t = $("in").value; if(!t.trim()) return;
+  const url = location.origin + location.pathname + "#t=" + encodeURIComponent(btoa(unescape(encodeURIComponent(t))));
+  copyText(url, "Link copied. It holds the original text");
+};
+
+// --- share card (PNG made in the browser)
+function drawCard(){
+  const W=1200, H=630, c=document.createElement("canvas"); c.width=W; c.height=H;
+  const x=c.getContext("2d"), F="Figtree, system-ui, sans-serif";
+  x.fillStyle="#0e7490"; x.fillRect(0,0,W,H);
+  x.fillStyle="rgba(255,255,255,.08)"; x.beginPath(); x.arc(1080,90,260,0,7); x.fill();
+  x.fillStyle="#fff"; x.font=`800 34px ${F}`; x.fillText("PlainRx",72,96);
+  x.font=`500 26px ${F}`; x.fillStyle="#cdeef5"; x.fillText("I turned medical jargon into plain English",72,140);
+  x.font=`800 84px ${F}`;
+  const A=level(last.a.grade), B=level(last.b.grade);
+  x.fillStyle="#fecaca"; x.fillText(A,72,290);
+  const wA = x.measureText(A).width; x.fillStyle="#fff"; x.font=`600 64px ${F}`; x.fillText("→",72+wA+24,284);
+  x.font=`800 84px ${F}`; x.fillStyle="#bbf7d0"; x.fillText(B,72,390);
+  x.font=`600 30px ${F}`; x.fillStyle="#fff";
+  x.fillText(`Reading grade ${last.a.grade.toFixed(1)} → ${last.b.grade.toFixed(1)}  ·  goal is 6–8`,72,460);
+  // ruler
+  const rx=72, rw=W-144, ry=510;
+  const seg=(f,t,col)=>{ x.fillStyle=col; x.fillRect(rx+rw*f/18, ry, rw*(t-f)/18, 14); };
+  seg(0,8,"#bbf7d0"); seg(8,11,"#fde68a"); seg(11,18,"#fecaca");
+  const dot=(g,col)=>{ x.fillStyle=col; x.beginPath(); x.arc(rx+rw*Math.min(18,g)/18, ry+7, 16, 0, 7); x.fill(); x.strokeStyle="#fff"; x.lineWidth=4; x.stroke(); };
+  dot(last.a.grade,"#b42318"); dot(last.b.grade,"#047857");
+  x.font=`500 24px ${F}`; x.fillStyle="#cdeef5";
+  x.fillText((location.protocol.startsWith("http") ? "Try yours: " + location.host + "  ·  " : "") + "Free and private. Not medical advice.",72,590);
+  return c;
+}
+$("card").onclick = async ()=>{
+  if(!last) return;
+  await document.fonts?.ready;
+  const blob = await new Promise(r=>drawCard().toBlob(r,"image/png"));
+  const file = new File([blob], "plainrx-result.png", {type:"image/png"});
+  const text = `My medical paperwork went from ${level(last.a.grade)} to ${level(last.b.grade)} reading level with PlainRx.`;
+  if(navigator.canShare && navigator.canShare({files:[file]})){
+    try{ await navigator.share({files:[file], text, url: location.origin+location.pathname}); return; }catch(e){ if(e.name==="AbortError") return; }
+  }
+  const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = "plainrx-result.png"; a.click();
+  setTimeout(()=>URL.revokeObjectURL(a.href), 4000);
+  toast("Result card saved as an image");
+};
+
+// --- open from a share link
+(function(){
+  const m = location.hash.match(/#t=(.+)/);
+  if(m){ try{ $("in").value = decodeURIComponent(escape(atob(decodeURIComponent(m[1])))); updateCount(); run({quiet:true}); }catch{} }
+})();
+</script>
+</body>
+</html>
